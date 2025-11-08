@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Aneurysm Surgery</title>
+<style>
+body { font-family: Arial, sans-serif; background: #f0f0f0; text-align: center; }
+#gameArea { margin: 20px auto; width: 700px; height: 500px; background: #fff; border: 2px solid #333; position: relative; border-radius: 15px; overflow: hidden;}
+#instructions { font-weight: bold; margin: 10px; font-size: 18px; }
+.tool { width: 80px; height: 80px; position: absolute; cursor: pointer; user-select: none; transition: transform 0.2s;}
+#patient { position: absolute; top: 120px; left: 50%; transform: translateX(-50%); width: 200px; height: 200px;}
+#heart { width: 100%; height: 100%; }
+#incisionLine { position: absolute; width: 150px; height: 3px; border-top: 3px dashed red; top:50%; left:50%; transform: translate(-50%,-50%); display:none;}
+#confetti { position: absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
+</style>
+</head>
+<body>
+
+<h1>Dr. Six-Seven's Interactive Surgery Lab</h1>
+<div id="instructions">Follow Dr. Six-Seven's instructions!</div>
+
+<div id="gameArea">
+  <div id="patient">
+    <svg id="heart" viewBox="0 0 100 100">
+      <path d="M50 30 C35 10, 0 25, 50 90 C100 25, 65 10, 50 30" fill="#ff4d4d" stroke="#cc0000" stroke-width="2"/>
+      <circle id="aneurysm" cx="50" cy="50" r="10" fill="#ff9900"/>
+    </svg>
+  </div>
+  <div id="incisionLine"></div>
+  <canvas id="confetti"></canvas>
+  <img src="https://i.imgur.com/7bKmX5P.png" id="scalpel" class="tool" style="top:400px; left:50px;">
+  <img src="https://i.imgur.com/5xMzv4P.png" id="clamp" class="tool" style="top:400px; left:150px;">
+  <img src="https://i.imgur.com/3Oq0Vhe.png" id="sutures" class="tool" style="top:400px; left:250px;">
+</div>
+
+<script>
+let currentStep = 0;
+const instructions = [
+  "Step 1: Move the scalpel over the aneurysm to start the incision.",
+  "Step 2: Place the clamp directly on the aneurysm to stop blood flow.",
+  "Step 3: Stitch the graft with the sutures along the incision.",
+  "Step 4: Surgery complete!"
+];
+
+const instructionDiv = document.getElementById("instructions");
+const scalpel = document.getElementById("scalpel");
+const clamp = document.getElementById("clamp");
+const sutures = document.getElementById("sutures");
+const aneurysm = document.getElementById("aneurysm");
+const incisionLine = document.getElementById("incisionLine");
+const tools = [scalpel, clamp, sutures];
+const patient = document.getElementById("patient");
+
+instructionDiv.textContent = "Dr. Six-Seven: " + instructions[currentStep];
+
+// Follow mouse
+let activeTool = null;
+tools.forEach(tool=>{
+  tool.addEventListener('mousedown', e=>{ activeTool=tool; });
+});
+document.addEventListener('mouseup', e=>{ activeTool=null; });
+document.addEventListener('mousemove', e=>{
+  if(activeTool){
+    activeTool.style.left = (e.clientX-40) + 'px';
+    activeTool.style.top = (e.clientY-40) + 'px';
+    
+    // Step actions
+    const rect = aneurysm.getBoundingClientRect();
+    const toolRect = activeTool.getBoundingClientRect();
+    const overlap = !(toolRect.right < rect.left || 
+                      toolRect.left > rect.right || 
+                      toolRect.bottom < rect.top || 
+                      toolRect.top > rect.bottom);
+    if(overlap){
+      if(currentStep===0 && activeTool.id==="scalpel"){ 
+        incisionLine.style.display="block"; 
+        nextStep();
+      } 
+      else if(currentStep===1 && activeTool.id==="clamp"){ 
+        aneurysm.setAttribute("fill","#cc0000");
+        nextStep();
+      }
+      else if(currentStep===2 && activeTool.id==="sutures"){ 
+        nextStep();
+      }
+    }
+  }
+});
+
+function nextStep(){
+  currentStep++;
+  if(currentStep<instructions.length){
+    instructionDiv.textContent = "Dr. Six-Seven: " + instructions[currentStep];
+  } else {
+    instructionDiv.textContent = "🎉 Surgery complete! Excellent job!";
+    incisionLine.style.display="none";
+    launchConfetti();
+  }
+}
+
+// Confetti
+function launchConfetti(){
+  const canvas=document.getElementById('confetti');
+  const ctx=canvas.getContext('2d');
+  canvas.width=canvas.clientWidth; canvas.height=canvas.clientHeight;
+  let confetti=[];
+  for(let i=0;i<150;i++){ confetti.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,r:Math.random()*6+2,d:Math.random()*100}); }
+  function draw(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    confetti.forEach(c=>{
+      ctx.beginPath();
+      ctx.arc(c.x,c.y,c.r,0,Math.PI*2);
+      ctx.fillStyle="hsl("+Math.random()*360+",100%,50%)";
+      ctx.fill();
+      c.y+=Math.cos(c.d)+1+c.r/2;
+      c.x+=Math.sin(c.d);
+      if(c.y>canvas.height)c.y=0;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// Heart pulsing
+setInterval(()=>{ aneurysm.setAttribute("r", 10 + Math.sin(Date.now()/200)*2); },50);
+
+</script>
+</body>
+</html>
